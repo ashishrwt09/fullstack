@@ -1,0 +1,56 @@
+
+<html>
+<body>
+<h2>Online Quiz</h2>
+<input id="name" placeholder="Student Name">
+<div id="quiz"></div>
+<h3 id="timer">30</h3>
+<button onclick="submitQuiz()">Submit</button>
+<h3 id="result"></h3>
+
+<script>
+let q=[], time=30, timer;
+
+async function load() {
+ q=await (await fetch("/quiz")).json();
+
+ quiz.innerHTML=q.map((x,i)=>
+ `<p>${x.question}</p>`+
+ x.options.map((o,j)=>
+ `<input type="radio" name="q${i}" value="${j}">${o}<br>`
+ ).join("")
+ ).join("");
+
+ timer=setInterval(()=>{
+ timerText();
+ },1000);
+}
+
+function timerText(){
+ document.getElementById("timer").innerText=--time;
+ if(time<=0) submitQuiz();
+}
+
+async function submitQuiz(){
+ if(!timer) return;
+ clearInterval(timer);
+ timer=null;
+
+ let answers=q.map((x,i)=>{
+ let a=document.querySelector(`input[name="q${i}"]:checked`);
+ return a ? Number(a.value) : -1;
+ });
+
+ let r=await fetch("/submit",{
+ method:"POST",
+ headers:{"Content-Type":"application/json"},
+ body:JSON.stringify({answers})
+ });
+
+ let d=await r.json();
+ result.innerText="Score: "+d.score;
+}
+load();
+</script>
+</body>
+</html>

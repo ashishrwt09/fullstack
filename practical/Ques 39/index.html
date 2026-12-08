@@ -1,0 +1,61 @@
+
+<html>
+<body>
+<h2>Expense Tracker</h2>
+
+<input id="name" placeholder="Expense Name">
+<input id="amount" type="number" placeholder="Amount">
+<button onclick="add()">Add</button>
+
+<h3 id="total"></h3>
+<div id="list"></div>
+<button onclick="location.href='/export'">Export CSV</button>
+
+<script>
+async function load(){
+ let d=await (await fetch("/expenses")).json();
+ let sum=d.reduce((s,x)=>s+x.amount,0);
+
+ total.innerText="Total: "+sum;
+
+ list.innerHTML=d.map(x=>
+ `<p>${x.name} - ${x.amount}
+ <button onclick="del('${x._id}')">Delete</button>
+ <button onclick="edit('${x._id}')">Edit</button></p>`
+ ).join("");
+
+ if(sum>5000) alert("Budget Exceeded!");
+}
+
+async function add(){
+ await fetch("/add",{
+ method:"POST",
+ headers:{"Content-Type":"application/json"},
+ body:JSON.stringify({
+ name:name.value,amount:Number(amount.value)
+ })
+ });
+ load();
+}
+
+async function del(id){
+ await fetch("/delete/"+id,{method:"DELETE"});
+ load();
+}
+
+async function edit(id){
+ let n=prompt("New Name");
+ let a=Number(prompt("New Amount"));
+ if(!n || a<=0) return;
+
+ await fetch("/update/"+id,{
+ method:"PUT",
+ headers:{"Content-Type":"application/json"},
+ body:JSON.stringify({name:n,amount:a})
+ });
+ load();
+}
+load();
+</script>
+</body>
+</html>
